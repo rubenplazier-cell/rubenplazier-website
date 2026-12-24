@@ -145,6 +145,26 @@ footer{margin-top:44px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px 26px}f
 @media(max-width:560px){form{grid-template-columns:1fr}#past .d{grid-template-columns:6.4em 1fr}}
 @media(max-height:640px) and (min-width:1001px){.step .txt{font-size:17px}h2{font-size:7.6vw}}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}#form .btn[disabled]{opacity:.5}
+/* ---- animations: each one is a class on <html>, set by the script ---- */
+.reis{display:none}
+/* 1 the name on the opening travels to the top left and becomes the logo */
+.a-naam .reis{display:block;position:fixed;z-index:7;left:0;top:0;pointer-events:none;color:var(--iv);transition:color .25s;line-height:.88;white-space:nowrap}
+.a-naam .reis.ink{color:#14110f}.a-naam .reis span{position:absolute;left:0;top:0;transform-origin:0 0}.a-naam .reis i{display:block;font-style:normal;animation:up 1.5s .7s cubic-bezier(.16,.8,.24,1) both}.a-naam .reis span+span i{animation-delay:.86s}
+.a-naam h1{opacity:0}.a-naam h1 span{animation:none}.a-naam .mark{transition:none}
+/* 2 titles rise from behind an edge */
+.a-titel .wo{display:inline-block;vertical-align:top;overflow:hidden;padding:.12em .08em .24em;margin:-.12em -.08em -.24em}.a-titel .wo>span{display:inline-block}
+.a-titel h2:not(.in) .wo>span{transform:translateY(120%)}.a-titel h2.in .wo>span{transition:transform 1.1s cubic-bezier(.16,1,.3,1) calc(var(--i)*80ms)}
+/* 3 photos open like a curtain */
+.dk{display:block}.a-doek .dk{overflow:hidden}
+.a-doek .dk:not(.in){clip-path:inset(0 50%)}.a-doek .dk.in{clip-path:inset(0);transition:clip-path 1.3s cubic-bezier(.7,0,.2,1)}
+.a-doek .dk:not(.in) img{scale:1.14}.a-doek .dk.in img{transition:scale 1.8s cubic-bezier(.16,1,.3,1),transform 1.2s cubic-bezier(.2,.7,.2,1)}
+/* 4 and 5 a video or press photo grows to the full screen */
+.zoom{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:none;color:var(--iv);overflow:hidden;--b:var(--eb);--t:var(--iv)}.zoom::backdrop{background:none}
+.zoom>div{position:absolute;inset:0}.zoom .zb{background:var(--eb)}.zoom .zl{pointer-events:none}.zoom .zl img{position:absolute;max-width:none;transform-origin:0 0}
+.zoom .zf{inset:auto;opacity:0;transition:opacity .35s}.zoom .zf.aan{opacity:1}.zoom iframe{display:block;width:100%;height:100%;border:0;background:#000}
+.zoom .zt{inset:0 0 auto;height:72px;padding:0 var(--g);display:flex;align-items:center;gap:24px;font-size:17px}.zoom .zt p{margin:0 auto 0 0;max-width:none}.zoom .zt b{font-weight:600}
+.zoom .zt button{background:none;border:0;padding:12px 0;font-weight:600}.zoom .zt button:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}.zoom .btn{padding:8px 18px}
+@media(max-width:1000px){.zoom .zt p{position:fixed;left:var(--g);right:var(--g);bottom:24px;font-size:16px}.zoom .zt{justify-content:flex-end;height:64px}}
 </style>
 </head>
 <body>
@@ -298,6 +318,82 @@ $('#form').onsubmit = async e => {
   } catch { say('Er ging iets mis. Probeer het opnieuw.', 'Something went wrong. Please try again.'); }
   b.disabled = false;
 };
+
+/* ---- animations ---- */
+const A = new Set(), h2s = $$('main h2'), mark = $('#mark'), h1 = $('h1'), h1s = $$('h1 span');
+const mix = (a, b, t) => a + (b - a) * t, glad = t => t * t * (3 - 2 * t);
+const teken = draw; draw = () => { teken(); if (A.has('naam')) naam(); komop(); };
+function zet(n, aan) { if (calm && n !== 'video' && n !== 'foto') return; A[aan ? 'add' : 'delete'](n); root.classList.toggle('a-' + n, aan); draw(); }
+
+/* 1 the name: a copy on a fixed layer travels from the opening to the logo */
+const reis = document.createElement('div'); reis.className = 'reis'; reis.setAttribute('aria-hidden', 'true'); reis.innerHTML = '<span><i>Ruben</i></span><span><i>Plazier</i></span>'; document.body.append(reis);
+function naam() {
+  if (scrollY > innerHeight && reis.style.visibility === 'hidden') { mark.classList.add('show'); return; }
+  const word = (a, b) => { const r = document.createRange(); r.setStart(mark.firstChild, a); r.setEnd(mark.firstChild, b); return r.getBoundingClientRect(); };
+  const t = clamp(scrollY / (.42 * innerHeight)), e = glad(t), f = parseFloat(getComputedStyle(h1).fontSize), k = parseFloat(getComputedStyle(mark).fontSize) / f, s = Math.pow(k, e);
+  const a = h1s[0].getBoundingClientRect(), b = h1s[1].getBoundingClientRect(), m = word(0, 5), n = word(6, 13), done = t >= 1;
+  /* the second word first slides out beside the first, then moves up next to it, so the letters never touch */
+  const x = mix(a.left, m.left, e), y = mix(a.top + scrollY, m.top + m.height / 2 - a.height * k / 2, e), dx = glad(clamp(e / .55)) * (n.left - m.left) * s / k, dy = (1 - glad(clamp((e - .5) / .5))) * (b.top - a.top) * s;
+  reis.style.fontSize = f + 'px'; reis.style.fontWeight = mix(400, 500, e); reis.style.letterSpacing = mix(-.05, -.03, e) + 'em'; reis.style.visibility = done ? 'hidden' : '';
+  reis.children[0].style.transform = `translate(${x}px,${y}px) scale(${s})`; reis.children[1].style.transform = `translate(${x + dx}px,${y + dy}px) scale(${s})`;
+  reis.classList.toggle('ink', $('#bar').classList.contains('ink') || (nav.classList.contains('open') && t < .3)); mark.classList.toggle('show', done || nav.classList.contains('open'));
+}
+
+/* 2 and 3 titles and photos: start once they are well in view */
+(function words(els) { els.forEach(el => [...el.childNodes].forEach(n => {
+  if (n.nodeType === 1) return words([n]); if (!n.textContent.trim()) return; let i = 0; const f = document.createDocumentFragment();
+  n.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { f.append(w); return; } const o = document.createElement('span'), s = document.createElement('span'); o.className = 'wo'; s.textContent = w; s.style.setProperty('--i', i++); o.append(s); f.append(o); }); n.replaceWith(f);
+})); })(h2s);
+$$('#experience figure img,.pm .im img,.pm .im2 img').forEach(i => { const s = document.createElement('span'); s.className = 'dk'; i.replaceWith(s); s.append(i); });
+$$('.ag .ph,.bio .ph,.ct .ph,.vid div').forEach(e => e.classList.add('dk'));
+const dks = $$('.dk');
+function komop() {
+  const H = innerHeight;
+  if (A.has('titel')) h2s.forEach(h => { const s = h.closest('.step'); if (s && !small.matches) { const o = +s.firstElementChild.style.opacity; if (o > .12) h.classList.add('in'); else if (o < .01) h.classList.remove('in'); } else if (h.getBoundingClientRect().top < .86 * H) h.classList.add('in'); });
+  if (A.has('doek')) dks.forEach(e => e.getBoundingClientRect().top < .74 * H && e.classList.add('in'));
+}
+
+/* 4 and 5 full screen: the picture that was clicked grows from its own place, and goes back there */
+const zoom = document.createElement('dialog'); zoom.className = 'zoom'; zoom.innerHTML = '<div class="zb"></div><div class="zl"><img alt=""></div><div class="zf"></div><div class="zt"><p></p><button type="button"></button></div>'; document.body.append(zoom);
+const Z = { bg: zoom.children[0], laag: zoom.children[1], img: zoom.querySelector('img'), film: zoom.children[2], kop: zoom.children[3], an: [], van: null };
+let film = v => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&rel=0&playsinline=1" title="Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+function plek() { /* where the picture ends: as large as the screen allows */
+  const vw = innerWidth, vh = innerHeight, sm = small.matches, top = sm ? 64 : 72, foot = sm ? 76 : 28, side = sm ? 0 : 28, W = Math.min(vw - 2 * side, (vh - top - foot) * Z.r), h = W / Z.r, X = (vw - W) / 2, Y = top + (vh - top - foot - h) / 2, w = Math.max(W, h * Z.a), g = w / Z.a;
+  return { X, Y, W, h, w, g, x: X + (W - w) / 2, y: Y + (h - g) / 2, clip: `inset(${Y}px ${vw - X - W}px ${vh - Y - h}px ${X}px)` };
+}
+function vast(p) { Object.assign(Z.img.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.g + 'px' }); Object.assign(Z.film.style, { left: p.X + 'px', top: p.Y + 'px', width: p.W + 'px', height: p.h + 'px' }); Z.laag.style.clipPath = p.clip; }
+function groot({ src, a, r = a, van, tekst, extra, video }) {
+  Object.assign(Z, { a, r, van: calm ? null : van }); Z.img.src = src; Z.film.innerHTML = ''; Z.film.classList.remove('aan'); Z.kop.querySelector('p').innerHTML = tekst; Z.kop.querySelector('.btn')?.remove(); if (extra) Z.kop.lastElementChild.before(extra);
+  Z.kop.lastElementChild.textContent = L() === 'nl' ? 'Sluit' : 'Close'; const p = plek(); vast(p); zoom.showModal(); document.body.classList.add('lock');
+  const o = { duration: 640, easing: 'cubic-bezier(.7,0,.15,1)', fill: 'both' }, fade = (e, d = 0) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: d, easing: 'ease-out', fill: 'both' });
+  if (Z.van) {
+    const q = Z.van.getBoundingClientRect(), w = Math.max(q.width, q.height * a), s = w / p.w, x = q.left + (q.width - w) / 2, y = q.top + (q.height - w / a) / 2;
+    Z.an = [Z.laag.animate([{ clipPath: `inset(${q.top}px ${innerWidth - q.right}px ${innerHeight - q.bottom}px ${q.left}px)` }, { clipPath: p.clip }], o), Z.img.animate([{ transform: `translate(${x - p.x}px,${y - p.y}px) scale(${s})` }, { transform: 'none' }], o), fade(Z.bg, 80), fade(Z.kop, 380)]; Z.van.style.visibility = 'hidden';
+  } else Z.an = [fade(Z.bg), fade(Z.kop), Z.laag.animate([{ opacity: 0, transform: calm ? 'none' : 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'both' })];
+  const mij = Z.beurt = {}; if (video) Promise.all(Z.an.map(n => n.finished)).then(() => { if (Z.beurt !== mij) return; Z.film.innerHTML = film(video); const f = Z.film.firstElementChild, toon = () => Z.film.classList.add('aan'); f.tagName === 'IFRAME' ? f.onload = toon : requestAnimationFrame(toon); }, () => {});
+}
+function klein() {
+  if (!zoom.open || !Z.beurt) return; Z.beurt = null; Z.film.innerHTML = ''; Z.film.classList.remove('aan');
+  Promise.all(Z.an.map(n => { n.playbackRate = -1.5; n.play(); return n.finished; })).catch(() => {}).then(() => zoom.close());
+}
+zoom.addEventListener('close', () => { Z.beurt = null; Z.film.innerHTML = ''; if (Z.van) Z.van.style.visibility = ''; Z.van = null; document.body.classList.remove('lock'); Z.an.forEach(n => n.cancel()); Z.an = []; });
+zoom.addEventListener('cancel', e => { e.preventDefault(); klein(); }); zoom.addEventListener('click', e => { if (!e.target.closest('.zt a,.zf')) klein(); });
+addEventListener('resize', () => { if (!zoom.open || !Z.beurt) return; vast(plek()); if (Z.van) { Z.an.forEach(n => n.finish()); Z.van.style.visibility = ''; Z.van = null; Z.an[0].cancel(); Z.an[1].cancel(); const f = Z.laag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'both' }); f.finish(); Z.an = [...Z.an.slice(2), f]; } });
+const vids = $$('.vid'), pers = $$('.fotos a'), adres = a => a.getAttribute('href'), scherm = a => adres(a).replace('.jpg', '-scherm.webp');
+document.addEventListener('click', async e => {
+  const a = e.target.closest?.('a[href]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || zoom.contains(a)) return;
+  if (A.has('video') && adres(a).includes('youtube.com/watch')) {
+    e.preventDefault(); const v = vids.find(x => adres(x) === adres(a)), i = v.querySelector('img'), c = v.cloneNode(true); c.querySelectorAll('div,i').forEach(x => x.remove()); c.querySelector('b').after(', ');
+    groot({ src: i.currentSrc || i.src, a: i.getAttribute('width') / i.getAttribute('height'), r: 16 / 9, van: a === v ? i.parentNode : null, tekst: c.innerHTML, video: new URL(adres(a)).searchParams.get('v') });
+  } else if (A.has('foto') && pers.includes(a)) {
+    e.preventDefault(); const p = new Image(); p.src = scherm(a); await p.decode().catch(() => {}); if (!p.naturalWidth) { location.href = a.href; return; }
+    const d = document.createElement('a'), [u, wie] = [a.querySelector('u').innerHTML, a.lastChild.textContent.trim()]; d.className = 'btn'; d.href = adres(a); d.download = ''; d.textContent = 'Download';
+    groot({ src: p.src, a: p.naturalWidth / p.naturalHeight, van: a.querySelector('img'), tekst: `<b>${u}</b>, ${L() === 'nl' ? 'foto' : 'photo'} ${wie}`, extra: d });
+  }
+});
+new IntersectionObserver((r, o) => { if (r[0].isIntersecting && A.has('foto')) { pers.forEach(a => { new Image().src = scherm(a); }); o.disconnect(); } }, { rootMargin: '300px' }).observe($('.fotos'));
+
+zet('naam', true);zet('titel', true);zet('doek', true);zet('video', true);zet('foto', true);
 </script>
 </body>
 </html>
